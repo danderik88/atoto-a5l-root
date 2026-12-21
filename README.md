@@ -47,7 +47,7 @@ Nothing else is flashed. `preloader`/`boot1`, `seccfg`, `vbmeta`, `boot`,
 
 | Part | Qty | Notes | Link |
 |---|---|---|---|
-| Linux host with Python 3 | 1 | Any x86_64/ARM Linux PC; tested on a Banana Pi M2 Zero (512 MB RAM) with `mtkclient` tuned (4 KB usbread, 64 KB packetsize, 80 ms timeout) | [mtkclient](https://github.com/bkerler/mtkclient) |
+| Linux host with Python 3 | 1 | Any x86_64/ARM Linux PC; tested on a Raspberry Pi 3B with `mtkclient` tuned (4 KB usbread, 64 KB packetsize, 80 ms timeout) | [mtkclient](https://github.com/bkerler/mtkclient) |
 | USB cable to the radio's rear **4-pin USB connector** | 1 | Use the 4-pin connector (BROM/preloader), **not** the USB-A host ports. Some USB-A-to-USB-A cables do not carry 5 V. | check the connector of your unit |
 | Powered USB hub with per-port power switching | 1 | Optional with a PC (unplug the USB cable instead). Needed on our single-board setup to leave DA mode | [uhubctl](https://github.com/mvp/uhubctl) |
 | Way to power-cycle the radio | 1 | Smart plug or 12 V switch; radio must be completely off 45-65 s between attempts | any |
@@ -288,8 +288,8 @@ available even if Android does not boot.
 - The Tec4Sho TWRP device tree for `tb8163p3_bsp` targets the same board but
   is signed with a different AVB chain; it is rejected until `lk` is patched,
   and we did not test it after the unlock.
-- Using the Pi as a USB ADB host: the radio never enumerated (missing VBUS /
-  powered hub on that setup).
+- Using a Banana Pi M2 Zero as a USB ADB host (discarded): the radio never
+  enumerated (missing VBUS / powered hub on that setup).
 - `mtk.py reset` right after a write: it left the device in DA mode; a full
   power cycle of radio **and** USB port is needed.
 
