@@ -261,6 +261,59 @@ when `kernel` is removed. After the first boot, verify root with
 `/data/adb/magisk.db`, so you can flash back the clean patched recovery
 afterwards.
 
+## Step 5 - Boot speed tweaks (optional, userspace only)
+
+All of these are ordinary files in Magisk's `/data/adb` directories or Android
+`settings`. Nothing is flashed, nothing touches bootloader, MCU or preloader,
+and every tweak is undone by deleting the file (or setting the value back to
+`1`). Measured on our A5LG211T (cold boot, kernel start to first home frame):
+**27.6 s -> 21.8 s**; Wi-Fi default network **28.4 s -> 22.2 s**.
+
+**1. Keep `post-fs-data.d` light.** Magisk runs `post-fs-data.d` before zygote
+starts; our own dmesg dump script there cost ~2.2 s on every cold boot. Only
+keep what is really needed before boot completes.
+
+**2. Performance governor during boot + skip the boot animation.**
+Install `scripts/boot-perf.sh` as `/data/adb/post-fs-data.d/10-boot-perf.sh`
+and `scripts/boot-perf-restore.sh` as
+`/data/adb/service.d/10-boot-perf-restore.sh` (`chmod 755`).
+The first switches the CPU governor to `performance` while the system boots
+and sets `debug.sf.nobootanimation=1`; the second restores `interactive`
+30 s after `sys.boot_completed`. Log: `/data/local/tmp/a5l-boot-perf.log`.
+Skipping the boot animation saves ~2.5 s but leaves the screen black from the
+car logo to the home screen; delete the `resetprop` line if you want the
+animation back.
+
+**3. Disable the Wi-Fi scan-only start (fixes an MTK HAL restart).**
+
+```bash
+settings put global wifi_scan_always_enabled 0
+```
+
+On our firmware, leaving it enabled made `WifiStateMachinePrime` boot in
+ScanOnlyMode, then switch to ClientMode: the mode change removed `wlan0`,
+stopped the legacy Wi-Fi HAL, and creating the client interface failed
+(`Should have at least 1 chip!`), retrying ~3.6 s later. Result: Wi-Fi
+associated at ~25.9 s instead of ~21.6 s. With the setting at `0` the HAL
+starts once. Side effect: no background Wi-Fi scans while Wi-Fi is off.
+
+**4. Early HOME launch.**
+Install `scripts/early-home.sh` as `/data/adb/service.d/20-early-home.sh`
+(`chmod 755`). It waits for `sys.boot_completed=1`, then sends the HOME
+intent right away instead of waiting for the framework's late home launch:
+~0.8-0.9 s earlier first frame on our unit. Log:
+`/data/local/tmp/a5l-early-home.log`.
+
+What we measured and did **not** gain from: `cmd package compile -m speed -f
+<package>` (dexopt to speed) did not change cold start time; CPU governor
+alone was only ~0.3-0.4 s (most of step 2's gain is the skipped animation).
+
+**Antenna note.** On the A5LG211T the Wi-Fi and Bluetooth antennas are built
+in (the official A5L series manual says "no wiring needed" for both); there
+is no external antenna lead behind the unit. Received signal can still be
+modest (we measure about -75 dBm at 3 m from the access point) because of the
+internal antenna placement; this is not something software fixes.
+
 ## Restore to stock
 
 From preloader mode, write back your own backups:
